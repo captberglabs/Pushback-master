@@ -1,0 +1,2242 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Pushback Master｜拖車精準推機（鳥瞰版）</title>
+  <style>
+    :root {
+      --bg: #080d14;
+      --panel: #131c29;
+      --panel-hi: #1d2a3d;
+      --border: #2f4158;
+      --amber: #f59e0b;
+      --yellow: #facc15;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #04070b;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      touch-action: none;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ============ STRICT 3-SECTION 100dvh VERTICAL FLEX LAYOUT ============ */
+    #app {
+      position: fixed;
+      inset: 0;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+      box-shadow: 0 0 80px rgba(0, 0, 0, 0.96);
+    }
+
+    /* SECTION 1: TOP HUD BAR */
+    .hud {
+      flex: 0 0 auto;
+      padding: calc(4px + var(--safe-t)) 7px 4px;
+      background: linear-gradient(180deg, #060a10 0%, #0f1723 100%);
+      border-bottom: 1px solid #223044;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      z-index: 30;
+    }
+    .hud-g {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .icon-btn {
+      width: 26px;
+      height: 26px;
+      flex: 0 0 26px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #172233;
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .pill {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2.5px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      line-height: 1.2;
+    }
+    .pill.shift {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.65);
+      color: #fde047;
+    }
+    .pill.ac {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.6);
+      color: #bae6fd;
+    }
+    .shields {
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    /* SECTION 1b: NON-BLOCKING COMMS TICKER STRIP (26px) */
+    .ticker-wrap {
+      flex: 0 0 26px;
+      height: 26px;
+      background: #060a10;
+      border-bottom: 1.5px solid #1e2d42;
+      padding: 2px 6px;
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+      z-index: 28;
+    }
+    .ticker-msg {
+      width: 100%;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 2px 7px;
+      border-left: 3px solid var(--cyan);
+      background: rgba(15, 23, 42, 0.88);
+      border-radius: 0 4px 4px 0;
+      line-height: 1.2;
+    }
+    .ticker-msg.cyan { border-left-color: var(--cyan); color: #e0f2fe; }
+    .ticker-msg.amber { border-left-color: var(--amber); color: #fef3c7; }
+    .ticker-msg.red { border-left-color: var(--red); color: #fee2e2; background: rgba(127, 29, 29, 0.72); }
+    .ticker-msg.green { border-left-color: var(--emerald); color: #d1fae5; }
+
+    /* SECTION 2: UNOBSTRUCTED FULL-BLEED APRON CANVAS */
+    .stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+      background: #0a1018;
+    }
+    #apronCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Compact Top-Left Wingtip Clearance + Wind Compass */
+    .clr-overlay {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: none;
+      z-index: 12;
+    }
+    .clr-box {
+      width: 112px;
+      background: rgba(7, 12, 20, 0.84);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 4px 6px;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .clr-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 9px;
+      font-weight: 900;
+      color: #cbd5e1;
+      margin: 2px 0;
+    }
+    .clr-bar {
+      flex: 1 1 auto;
+      height: 5px;
+      background: #1e293b;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .clr-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--emerald);
+      transition: width 0.08s linear, background-color 0.12s;
+    }
+    .clr-val {
+      width: 28px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: #e2e8f0;
+    }
+    .wind-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(7, 12, 20, 0.84);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      border-radius: 99px;
+      padding: 2.5px 7px;
+      font-size: 9.5px;
+      font-weight: 900;
+      color: #bae6fd;
+      font-variant-numeric: tabular-nums;
+      width: fit-content;
+    }
+
+    /* Compact Top-Right Collapsible PiP Status Box */
+    .pip-box {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 132px;
+      background: rgba(7, 12, 20, 0.88);
+      border: 1.5px solid #334155;
+      border-radius: 9px;
+      padding: 4px 6px 5px;
+      z-index: 15;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+    }
+    .pip-box.flicker { opacity: 0.72; border-color: #f59e0b; }
+    .pip-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8px;
+      font-weight: 900;
+      color: #94a3b8;
+      letter-spacing: 0.4px;
+      margin-bottom: 2px;
+    }
+    .pin-dot {
+      font-size: 7.5px;
+      font-weight: 900;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: #334155;
+      color: #cbd5e1;
+    }
+    .pin-dot.in {
+      background: rgba(16, 185, 129, 0.25);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.6);
+    }
+    .pin-dot.pulse {
+      background: rgba(245, 158, 11, 0.28);
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.85);
+      animation: pinBlink 0.55s infinite alternate;
+    }
+    @keyframes pinBlink { from { opacity: 0.6; } to { opacity: 1; } }
+
+    #pipCanvas {
+      display: block;
+      width: 100%;
+      height: 54px;
+    }
+    .pip-nums {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      margin-top: 2px;
+      text-align: center;
+    }
+    .pip-n .k { font-size: 6.8px; font-weight: 800; color: #64748b; display: block; }
+    .pip-n .v { font-size: 9px; font-weight: 900; color: #e2e8f0; font-variant-numeric: tabular-nums; display: block; }
+    .pip-n .v.ok { color: #34d399; }
+    .pip-n .v.warn { color: #fbbf24; }
+    .pip-n .v.bad { color: #f87171; }
+    .pip-box.collapsed .pip-body { display: none; }
+
+    /* Bottom-Edge Floating Mini Checklist Chip */
+    .chip-wrap {
+      position: absolute;
+      bottom: 7px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 12;
+      white-space: nowrap;
+    }
+    .mini-chip {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3.5px 10px;
+      border-radius: 99px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid #f59e0b;
+      color: #fde047;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+    }
+    .mini-chip.ready {
+      border-color: #34d399;
+      background: rgba(6, 78, 59, 0.92);
+      color: #ecfdf5;
+      animation: pinBlink 0.5s infinite alternate;
+    }
+
+    /* SECTION 3: BOTTOM BRUSHED-METAL PUSHBACK CONTROL DECK */
+    .deck {
+      flex: 0 0 auto;
+      padding: 6px 8px max(8px, var(--safe-b));
+      background:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.016) 0 2px, rgba(0,0,0,0.08) 2px 4px),
+        linear-gradient(180deg, #1d293b 0%, #090f17 100%);
+      border-top: 2.5px solid #f59e0b;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 30;
+    }
+
+    /* Row 1: 4 Tactile Buttons */
+    .row-btns {
+      display: grid;
+      grid-template-columns: 1.18fr 0.98fr 0.94fr 0.9fr;
+      gap: 6px;
+      height: 44px;
+    }
+    .op-btn {
+      border-radius: 9px;
+      border: 2px solid #334155;
+      background: linear-gradient(180deg, #27374f 0%, #101927 100%);
+      color: #e2e8f0;
+      font-size: 10px;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #05080f;
+      touch-action: none;
+      line-height: 1.05;
+      padding: 2px;
+      position: relative;
+    }
+    .op-btn .sub { font-size: 7.5px; font-weight: 800; opacity: 0.85; letter-spacing: 0.3px; }
+    .op-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #05080f; }
+    .op-btn.horn {
+      border-color: #f59e0b;
+      background: repeating-linear-gradient(135deg, #b45309 0 7px, #92400e 7px 14px);
+      color: #fef3c7;
+    }
+    .op-btn.pin-in {
+      border-color: #10b981;
+      background: linear-gradient(180deg, #047857 0%, #064e3b 100%);
+      color: #d1fae5;
+    }
+    .op-btn.pin-ready {
+      border-color: #6ee7b7;
+      background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+      color: #ecfdf5;
+      box-shadow: 0 3px 0 #022c22, 0 0 16px rgba(16, 185, 129, 0.85);
+      animation: pinBlink 0.5s infinite alternate;
+    }
+    .op-btn.pin-prompt {
+      border-color: #facc15;
+      box-shadow: 0 3px 0 #05080f, 0 0 14px rgba(250, 204, 21, 0.65);
+    }
+    .op-btn.brake-on {
+      border-color: #ef4444;
+      background: linear-gradient(180deg, #991b1b 0%, #450a0a 100%);
+      color: #fee2e2;
+    }
+    .led-dot {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #475569;
+    }
+    .op-btn.brake-on .led-dot {
+      background: #ef4444;
+      box-shadow: 0 0 6px #ef4444;
+    }
+
+    /* Row 2: Multi-Touch Steering Slider */
+    .steer-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      height: 38px;
+    }
+    .steer-track {
+      flex: 1 1 auto;
+      height: 38px;
+      position: relative;
+      border-radius: 9px;
+      background: linear-gradient(180deg, #060a10 0%, #101824 50%, #060a10 100%);
+      border: 2px solid #334155;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.85);
+      touch-action: none;
+      overflow: hidden;
+      cursor: ew-resize;
+    }
+    .steer-ticks {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(90deg, transparent 0, transparent 9%, rgba(148,163,184,0.2) 9%, rgba(148,163,184,0.2) 10%);
+      pointer-events: none;
+    }
+    .steer-mid {
+      position: absolute;
+      left: 50%;
+      top: 3px;
+      bottom: 3px;
+      width: 2px;
+      margin-left: -1px;
+      background: rgba(250, 204, 21, 0.72);
+      pointer-events: none;
+    }
+    .dir-badge {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 8.5px;
+      font-weight: 900;
+      color: rgba(148, 163, 184, 0.75);
+      background: rgba(15, 23, 42, 0.65);
+      padding: 2px 5px;
+      border-radius: 4px;
+      pointer-events: none;
+      letter-spacing: 0.25px;
+    }
+    .dir-badge.l { left: 6px; }
+    .dir-badge.r { right: 6px; }
+    .dir-badge.on {
+      color: #fde047;
+      background: rgba(120, 53, 15, 0.82);
+    }
+    .steer-knob {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      width: 40px;
+      margin-left: -20px;
+      left: 50%;
+      border-radius: 7px;
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      border: 2px solid #090d14;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: #090d14;
+      pointer-events: none;
+    }
+    .zero-btn {
+      flex: 0 0 38px;
+      height: 38px;
+      border-radius: 9px;
+      border: 1.5px solid #475569;
+      background: linear-gradient(180deg, #253448 0%, #101824 100%);
+      color: #fde047;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #05080f;
+    }
+    .zero-btn:active { transform: translateY(1px); }
+
+    /* Row 3: Dual Throttle Pedals (68% PUSH / 32% PULL) */
+    .pedal-row {
+      display: grid;
+      grid-template-columns: 68fr 32fr;
+      gap: 7px;
+      height: 50px;
+    }
+    .pedal {
+      border-radius: 10px;
+      border: 2px solid #334155;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 0 #05080f;
+    }
+    .pedal.push {
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      border-color: #fde047;
+      color: #090d14;
+    }
+    .pedal.push.held {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #05080f;
+      filter: brightness(1.12);
+    }
+    .pedal.pull {
+      background: linear-gradient(180deg, #0284c7 0%, #075985 100%);
+      border-color: #7dd3fc;
+      color: #f0f9ff;
+      font-size: 12.5px;
+    }
+    .pedal.pull.held {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #05080f;
+      filter: brightness(1.14);
+    }
+    .pedal.done-cta {
+      background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+      border-color: #6ee7b7;
+      color: #ecfdf5;
+      animation: pinBlink 0.55s infinite alternate;
+    }
+
+    /* ============ iOS-SAFE SCROLLING MODALS ============ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(3, 7, 14, 0.68);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 404px;
+      max-height: 86%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 18px;
+      background: rgba(11, 17, 24, 0.96);
+      border: 2px solid var(--amber);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.92);
+    }
+    .modal-head {
+      flex: 0 0 auto;
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      color: #090d14;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+    }
+    .modal-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: block;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px;
+    }
+    .start-title {
+      margin: 0;
+      text-align: center;
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--yellow);
+    }
+    .start-sub {
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #cbd5e1;
+      margin: 3px 0 10px;
+    }
+    .rule-chips {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .r-chip {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #bae6fd;
+    }
+    .stats-bar {
+      display: flex;
+      justify-content: space-between;
+      background: #131d2b;
+      border: 1px solid #2b3c54;
+      border-radius: 9px;
+      padding: 6px 10px;
+      margin-bottom: 10px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .stats-bar .v { color: #fde047; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .lv-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .lv-btn {
+      border-radius: 9px;
+      border: 1.5px solid #334155;
+      background: #141e2c;
+      color: #f8fafc;
+      padding: 6px 2px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .lv-btn.sel {
+      border-color: var(--yellow);
+      background: rgba(245, 158, 11, 0.24);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+    }
+    .lv-btn .n { display: block; font-size: 11.5px; font-weight: 900; color: #fde047; }
+    .lv-btn .g { display: block; font-size: 9px; font-weight: 900; color: #34d399; margin-top: 1px; }
+    .lv-btn .s { display: block; font-size: 7.5px; color: #94a3b8; font-variant-numeric: tabular-nums; }
+    .lv-preview {
+      background: #0f1723;
+      border: 1px solid #26364a;
+      border-radius: 9px;
+      padding: 7px 10px;
+      margin-bottom: 11px;
+      font-size: 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #e2e8f0;
+    }
+    .lv-preview strong { color: #fde047; }
+    .btn-go {
+      width: 100%;
+      height: 44px;
+      border: none;
+      border-radius: 11px;
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      color: #090d14;
+      font-size: 14.5px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #78350f;
+    }
+    .btn-go:active { transform: translateY(2px); }
+
+    /* DISPATCH CLIPBOARD REPORT */
+    .clipboard {
+      width: 100%;
+      max-width: 404px;
+      max-height: 86%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 18px;
+      border-top: 10px solid #1e293b;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.95);
+    }
+    .clip-head {
+      flex: 0 0 auto;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .clip-k { font-size: 9px; font-weight: 800; letter-spacing: 0.7px; color: var(--yellow); }
+    .clip-t { font-size: 14px; font-weight: 900; margin-top: 2px; }
+    .clip-stamp {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 2px solid #fca5a5;
+      color: #fca5a5;
+      background: rgba(127, 29, 29, 0.85);
+      transform: rotate(-4deg);
+      white-space: nowrap;
+    }
+    .clip-stamp.pass {
+      border-color: #6ee7b7;
+      color: #6ee7b7;
+      background: rgba(6, 78, 59, 0.85);
+    }
+    .clip-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: block;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 14px;
+    }
+    .clip-score-wrap { text-align: center; margin-bottom: 8px; }
+    .clip-grade {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: #0f172a;
+      color: #facc15;
+      margin-bottom: 2px;
+    }
+    .clip-score {
+      display: block;
+      font-size: 30px;
+      font-weight: 900;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .clip-quote {
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #334155;
+      background: #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+    .clip-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .clip-cell {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 7px 6px;
+      text-align: center;
+    }
+    .clip-cell .l { font-size: 8.5px; font-weight: 700; color: #64748b; }
+    .clip-cell .v { font-size: 12px; font-weight: 900; color: #0f172a; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .clip-foot {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1.1fr 1.1fr 0.9fr;
+      gap: 6px;
+      padding: 10px 14px max(12px, var(--safe-b));
+      background: #f1f5f9;
+      border-top: 1px solid #cbd5e1;
+    }
+    .btn-clip {
+      height: 42px;
+      border: none;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .btn-clip.next { background: #059669; color: #ecfdf5; }
+    .btn-clip.retry { background: #0f172a; color: #fde047; }
+    .btn-clip.menu { background: #cbd5e1; color: #0f172a; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- SECTION 1: TOP HUD BAR -->
+    <header class="hud">
+      <div class="hud-g">
+        <button id="homeBtn" class="icon-btn" type="button" title="主頁">⌂</button>
+        <span id="hudShift" class="pill shift">LV.1 #A7K2</span>
+        <span id="hudAc" class="pill ac">CX842 · A320</span>
+      </div>
+      <div class="hud-g">
+        <span id="hudTime" class="pill">00:00</span>
+        <span id="hudShields" class="shields">🛡️🛡️🛡️</span>
+        <button id="muteBtn" class="icon-btn" type="button" title="靜音">🔊</button>
+      </div>
+    </header>
+
+    <!-- SECTION 1b: NON-BLOCKING COMMS TICKER STRIP (26px) -->
+    <section class="ticker-wrap">
+      <div id="tickerMsg" class="ticker-msg cyan">機坪塔台: 先按「PIN 插銷」連上拖桿並亮起防撞燈，準備後推。</div>
+    </section>
+
+    <!-- SECTION 2: UNOBSTRUCTED FULL-BLEED TOP-DOWN APRON CANVAS -->
+    <main id="stage" class="stage">
+      <canvas id="apronCanvas"></canvas>
+
+      <!-- Top-Left Wingtip Clearance + Wind Compass -->
+      <div class="clr-overlay">
+        <div class="clr-box">
+          <div class="clr-row"><span>L</span><div class="clr-bar"><div id="clrBarL" class="clr-fill"></div></div><span id="clrValL" class="clr-val">--m</span></div>
+          <div class="clr-row"><span>R</span><div class="clr-bar"><div id="clrBarR" class="clr-fill"></div></div><span id="clrValR" class="clr-val">--m</span></div>
+        </div>
+        <div id="windPill" class="wind-pill hidden"><span id="windArrow">➜</span><span id="windText">0 kt</span></div>
+      </div>
+
+      <!-- Top-Right Collapsible PiP Status Box -->
+      <div id="pipBox" class="pip-box" title="點擊收合 / 展開">
+        <div class="pip-head">
+          <span>PIN / 折角</span>
+          <span id="pinBadge" class="pin-dot pulse">REMOVED</span>
+        </div>
+        <div class="pip-body">
+          <canvas id="pipCanvas"></canvas>
+          <div class="pip-nums">
+            <div class="pip-n"><span class="k">ΔDIST</span><span id="pipDist" class="v">--</span></div>
+            <div class="pip-n"><span class="k">ΔLAT</span><span id="pipLat" class="v">--</span></div>
+            <div class="pip-n"><span class="k">ΔHDG</span><span id="pipHdg" class="v">--</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-Edge Floating Mini Checklist Chip -->
+      <div class="chip-wrap">
+        <span id="miniChip" class="mini-chip">① 先插 PIN 鎖定轉向</span>
+      </div>
+    </main>
+
+    <!-- SECTION 3: BOTTOM BRUSHED-METAL PUSHBACK CONTROL DECK -->
+    <footer class="deck">
+      <div class="row-btns">
+        <button id="pinBtn" class="op-btn pin-prompt" type="button">🔩 PIN 插銷<span class="sub">INSERT</span></button>
+        <button id="hornBtn" class="op-btn horn" type="button">📢 HORN<span class="sub">響號退車</span></button>
+        <button id="brakeBtn" class="op-btn brake-on" type="button"><span class="led-dot"></span>🛑 BRAKE<span class="sub">煞車 ON</span></button>
+        <button id="zoomBtn" class="op-btn" type="button">🔍 ZOOM<span class="sub">FULL 全景</span></button>
+      </div>
+
+      <div class="steer-row">
+        <div id="steerTrack" class="steer-track">
+          <div class="steer-ticks"></div>
+          <div class="steer-mid"></div>
+          <span id="dirBadgeL" class="dir-badge l">◄ TAIL L</span>
+          <span id="dirBadgeR" class="dir-badge r">TAIL R ►</span>
+          <div id="steerKnob" class="steer-knob">‖</div>
+        </div>
+        <button id="zeroBtn" class="zero-btn" type="button">0°</button>
+      </div>
+
+      <div class="pedal-row">
+        <button id="pushPedal" class="pedal push" type="button">◀ PUSH 推出</button>
+        <button id="pullPedal" class="pedal pull" type="button">PULL 拉前 ▶</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- START SCREEN -->
+  <div id="startModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>CAPTBERGLABS • HKIA RAMP</span>
+        <span>PUSHBACK MASTER</span>
+      </div>
+      <div class="modal-scroll">
+        <h1 class="start-title">Pushback Master</h1>
+        <div class="start-sub">拖車精準推機｜鳥瞰版</div>
+        <div class="rule-chips">
+          <span class="r-chip">拖桿控尾</span>
+          <span class="r-chip">響號退車</span>
+          <span class="r-chip">插銷對線</span>
+        </div>
+        <div class="stats-bar">
+          <span>總最佳分數</span>
+          <span id="totalBest" class="v">0 分</span>
+        </div>
+        <div id="lvGrid" class="lv-grid"></div>
+        <div class="lv-preview">
+          <span id="lvDesc"><strong>LV.1</strong> 晴空無車・A320neo</span>
+          <span id="lvBest">未過關</span>
+        </div>
+        <button id="startBtn" class="btn-go" type="button">開工後推 START</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- END-OF-SHIFT DISPATCH CLIPBOARD REPORT -->
+  <div id="reportModal" class="modal-backdrop hidden">
+    <div class="clipboard">
+      <div class="clip-head">
+        <div>
+          <div id="rShiftId" class="clip-k">HKIA DISPATCH • LV.1 #A7K2</div>
+          <div id="rTitle" class="clip-t">後推交機報告單</div>
+        </div>
+        <span id="rStamp" class="clip-stamp pass">S</span>
+      </div>
+      <div class="clip-scroll">
+        <div class="clip-score-wrap">
+          <span id="rGrade" class="clip-grade">金牌推機大師</span>
+          <span id="rScore" class="clip-score">0</span>
+        </div>
+        <div id="rQuote" class="clip-quote">「推得靚到好似畫出嚟咁，機長請你飲奶茶！」</div>
+        <div class="clip-grid">
+          <div class="clip-cell"><div class="l">航向誤差 ΔHDG</div><div id="rHdg" class="v">0.0°</div></div>
+          <div class="clip-cell"><div class="l">橫向誤差 ΔLAT</div><div id="rLat" class="v">0.0m</div></div>
+          <div class="clip-cell"><div class="l">距離誤差 ΔDIST</div><div id="rDist" class="v">0.0m</div></div>
+          <div class="clip-cell"><div class="l">最小翼尖距</div><div id="rClr" class="v">--m</div></div>
+          <div class="clip-cell"><div class="l">禮讓退車數</div><div id="rYield" class="v">0 架</div></div>
+          <div class="clip-cell"><div class="l">總耗時</div><div id="rTime" class="v">0.0s</div></div>
+        </div>
+      </div>
+      <div class="clip-foot">
+        <button id="rRetryBtn" class="btn-clip retry" type="button">重試本關</button>
+        <button id="rNextBtn" class="btn-clip next" type="button">下一關</button>
+        <button id="rMenuBtn" class="btn-clip menu" type="button">返回選關</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ================= 1. SAFE LOCALSTORAGE ================= */
+      const STORE_KEY = 'pbm_topdown_v3';
+      let memStore = {};
+      function loadStore() {
+        try {
+          const raw = window.localStorage.getItem(STORE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && typeof p === 'object') { memStore = p; return p; }
+          }
+        } catch (e) {}
+        return memStore;
+      }
+      function saveScore(lv, score, grade) {
+        const rank = { C: 1, B: 2, A: 3, S: 4 };
+        const all = loadStore();
+        const k = String(lv);
+        const prev = all[k] || { score: 0, grade: '' };
+        const betterG = (rank[grade] || 0) >= (rank[prev.grade] || 0) ? grade : prev.grade;
+        all[k] = { score: Math.max(prev.score || 0, Math.round(score)), grade: betterG };
+        memStore = all;
+        try { window.localStorage.setItem(STORE_KEY, JSON.stringify(all)); } catch (e) {}
+      }
+
+      /* ================= 2. PURE WEB AUDIO SYNTHESIS ================= */
+      class Sound {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.humOsc = null;
+          this.humGain = null;
+          this.revT = 0;
+          this.proxT = 0;
+        }
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+            if (this.ctx && !this.humOsc) {
+              const o = this.ctx.createOscillator();
+              const f = this.ctx.createBiquadFilter();
+              const g = this.ctx.createGain();
+              o.type = 'sawtooth'; o.frequency.value = 36;
+              f.type = 'lowpass'; f.frequency.value = 110;
+              g.gain.value = 0.0001;
+              o.connect(f); f.connect(g); g.connect(this.ctx.destination);
+              o.start();
+              this.humOsc = o; this.humGain = g;
+            }
+          } catch (e) {}
+        }
+        hum(active, spd) {
+          if (!this.ctx || !this.humOsc || !this.humGain) return;
+          try {
+            const t = this.ctx.currentTime;
+            const g = (this.muted || !active) ? 0.0001 : (0.012 + Math.min(1, spd / 3.8) * 0.022);
+            const f = 36 + Math.min(1, spd / 3.8) * 42;
+            this.humGain.gain.setTargetAtTime(g, t, 0.08);
+            this.humOsc.frequency.setTargetAtTime(f, t, 0.08);
+          } catch (e) {}
+        }
+        tone(f1, f2, dur, type, vol, delay) {
+          if (this.muted) return;
+          try {
+            this.unlock(); if (!this.ctx) return;
+            const t = this.ctx.currentTime + (delay || 0);
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = type || 'sine';
+            o.frequency.setValueAtTime(f1, t);
+            if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(24, f2), t + dur);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            o.connect(g); g.connect(this.ctx.destination);
+            o.start(t); o.stop(t + dur + 0.03);
+          } catch (e) {}
+        }
+        noise(dur, freq, vol, type) {
+          if (this.muted) return;
+          try {
+            this.unlock(); if (!this.ctx) return;
+            const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+            const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const d = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+            const src = this.ctx.createBufferSource(); src.buffer = buf;
+            const flt = this.ctx.createBiquadFilter(); flt.type = type || 'bandpass'; flt.frequency.value = freq || 900;
+            const g = this.ctx.createGain();
+            const t = this.ctx.currentTime;
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(vol || 0.04, t + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+            src.start(t); src.stop(t + dur + 0.03);
+          } catch (e) {}
+        }
+        airhorn() {
+          this.tone(196, 192, 0.22, 'sawtooth', 0.075, 0);
+          this.tone(247, 242, 0.22, 'sawtooth', 0.065, 0);
+          this.tone(196, 192, 0.28, 'sawtooth', 0.075, 0.26);
+          this.tone(247, 242, 0.28, 'sawtooth', 0.065, 0.26);
+          this.noise(0.05, 2200, 0.02, 'highpass');
+        }
+        pinClunk() {
+          this.tone(420, 180, 0.08, 'triangle', 0.08, 0);
+          this.tone(1280, 960, 0.07, 'sine', 0.05, 0.05);
+        }
+        brakeHiss() { this.noise(0.18, 1800, 0.035, 'bandpass'); }
+        thunder() { this.noise(0.65, 110, 0.08, 'lowpass'); }
+        successChord() {
+          this.tone(523.25, 523.25, 0.16, 'triangle', 0.06, 0);
+          this.tone(659.25, 659.25, 0.16, 'triangle', 0.06, 0.11);
+          this.tone(783.99, 783.99, 0.18, 'triangle', 0.06, 0.22);
+          this.tone(1046.5, 1046.5, 0.36, 'triangle', 0.075, 0.34);
+        }
+        incident() {
+          this.noise(0.3, 300, 0.1, 'lowpass');
+          this.tone(150, 42, 0.3, 'sawtooth', 0.1, 0);
+        }
+        tickReverse(dt, active) {
+          if (!active || this.muted) { this.revT = 0.04; return; }
+          this.revT -= dt;
+          if (this.revT <= 0) {
+            this.tone(1120, 1120, 0.075, 'sine', 0.028, 0);
+            this.revT = 0.36;
+          }
+        }
+        tickProx(dt, minClr) {
+          if (minClr >= 5.0 || this.muted) { this.proxT = 0.1; return; }
+          this.proxT -= dt;
+          if (this.proxT <= 0) {
+            const crit = minClr < 2.8;
+            this.tone(crit ? 1320 : 880, crit ? 1320 : 880, 0.055, 'sine', crit ? 0.042 : 0.022, 0);
+            this.proxT = Math.max(0.16, minClr * 0.09);
+          }
+        }
+      }
+      const sfx = new Sound();
+
+      /* ================= 3. AIRCRAFT, LIVERIES & 10 LEVELS ================= */
+      const AIRCRAFT = [
+        { id: 'A320neo',   short: 'A320', noseToMain: 12.6, noseTip: 4.0, tailTip: 13.4, halfSpan: 14.0, fuseW: 3.9, eng: 2, wlet: 'shark' },
+        { id: 'B737-800',  short: 'B737', noseToMain: 13.2, noseTip: 4.0, tailTip: 14.0, halfSpan: 14.2, fuseW: 3.8, eng: 2, wlet: 'split' },
+        { id: 'A350-900',  short: 'A350', noseToMain: 18.0, noseTip: 5.0, tailTip: 19.0, halfSpan: 19.0, fuseW: 5.8, eng: 2, wlet: 'curve' },
+        { id: 'B777-300ER',short: 'B777', noseToMain: 20.0, noseTip: 5.5, tailTip: 20.5, halfSpan: 20.0, fuseW: 6.2, eng: 2, wlet: 'rake' },
+        { id: 'A380-800',  short: 'A380', noseToMain: 21.0, noseTip: 6.0, tailTip: 21.0, halfSpan: 23.0, fuseW: 7.2, eng: 4, wlet: 'fence' }
+      ];
+
+      const LIVERIES = [
+        { code: 'CX', body: '#f1f5f9', tail: '#006564', stripe: '#006564', tip: '#006564' },
+        { code: 'HX', body: '#f8fafc', tail: '#b91c1c', stripe: '#dc2626', tip: '#ef4444' },
+        { code: 'UO', body: '#f8fafc', tail: '#6d28d9', stripe: '#8b5cf6', tip: '#a855f7' },
+        { code: 'BR', body: '#f8fafc', tail: '#047857', stripe: '#f97316', tip: '#10b981' },
+        { code: 'JL', body: '#f8fafc', tail: '#dc2626', stripe: '#b91c1c', tip: '#ef4444' },
+        { code: 'NH', body: '#f1f5f9', tail: '#1e3a8a', stripe: '#2563eb', tip: '#38bdf8' },
+        { code: 'SQ', body: '#f8fafc', tail: '#1e3a8a', stripe: '#d97706', tip: '#f59e0b' },
+        { code: 'QF', body: '#f8fafc', tail: '#dc2626', stripe: '#ef4444', tip: '#dc2626' },
+        { code: 'EK', body: '#f8fafc', tail: '#dc2626', stripe: '#d97706', tip: '#f59e0b' },
+        { code: 'LH', body: '#f8fafc', tail: '#172554', stripe: '#1e3a8a', tip: '#facc15' }
+      ];
+
+      const GATES = ['S24', 'N23', 'W42', 'E17', 'S36', 'N64', 'W68', 'S25', 'E19', 'N32'];
+
+      const LEVELS = [
+        { lv: 1,  ac: 0, wx: 'day',   trucks: 0, nbr: 0, gap: 11.0, tolD: 4.5, tolL: 2.8, tolH: 13, wind: 0,  slot: 0,   desc: '晴空無車・A320neo' },
+        { lv: 2,  ac: 1, wx: 'day',   trucks: 0, nbr: 1, gap: 10.0, tolD: 4.0, tolL: 2.5, tolH: 11, wind: 0,  slot: 0,   desc: '單側鄰機・B737-800' },
+        { lv: 3,  ac: 0, wx: 'dusk',  trucks: 1, nbr: 2, gap: 9.0,  tolD: 3.6, tolL: 2.3, tolH: 10, wind: 0,  slot: 0,   desc: '黃昏禮讓車・A320neo' },
+        { lv: 4,  ac: 1, wx: 'dusk',  trucks: 2, nbr: 2, gap: 8.6,  tolD: 3.4, tolL: 2.1, tolH: 9.5,wind: 8,  slot: 0,   desc: '輕側風雙車・B737-800' },
+        { lv: 5,  ac: 2, wx: 'night', trucks: 2, nbr: 2, gap: 8.2,  tolD: 3.2, tolL: 2.0, tolH: 9.0,wind: 6,  slot: 0,   desc: '夜航廣體・A350-900' },
+        { lv: 6,  ac: 2, wx: 'rain',  trucks: 2, nbr: 2, gap: 7.4,  tolD: 3.0, tolL: 1.9, tolH: 8.5,wind: 10, slot: 0,   desc: '夜雨收窄・A350-900' },
+        { lv: 7,  ac: 3, wx: 'rain',  trucks: 2, nbr: 2, gap: 6.8,  tolD: 2.8, tolL: 1.8, tolH: 8.0,wind: 14, slot: 0,   desc: '黃昏陣風雨・B777-300ER' },
+        { lv: 8,  ac: 3, wx: 'rain',  trucks: 2, nbr: 2, gap: 6.4,  tolD: 2.6, tolL: 1.7, tolH: 7.5,wind: 17, slot: 0,   desc: '深夜暴雨・B777-300ER' },
+        { lv: 9,  ac: 4, wx: 'storm', trucks: 2, nbr: 2, gap: 6.0,  tolD: 2.4, tolL: 1.6, tolH: 7.0,wind: 20, slot: 0,   desc: '巨無霸雷暴・A380-800' },
+        { lv: 10, ac: 4, wx: 'storm', trucks: 2, nbr: 2, gap: 5.5,  tolD: 2.2, tolL: 1.5, tolH: 6.5,wind: 25, slot: 120, desc: '颱風急單・A380-800' }
+      ];
+
+      /* ================= 4. WORLD GEOMETRY & CONSTANTS ================= */
+      // +X = East (right), +Y = South (down).
+      // Road spans y = 8.2m .. 15.8m. Taxilane centerline at y = 27.5m.
+      const ROAD_Y1 = 8.2, ROAD_Y2 = 15.8;
+      const LANE_UP_Y = 10.1, LANE_DN_Y = 13.9;
+      const TAXI_Y = 27.5;
+      const TAIL_START_Y = 3.5;
+      const MAX_STEER = 0.88; // radians (~50.4 deg)
+
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const pick = a => a[Math.floor(Math.random() * a.length)];
+      const rand = (a, b) => a + Math.random() * (b - a);
+      const wrapAngle = a => {
+        while (a > Math.PI) a -= Math.PI * 2;
+        while (a < -Math.PI) a += Math.PI * 2;
+        return a;
+      };
+      const RAD2DEG = 180 / Math.PI;
+
+      /* ================= 5. PROCEDURAL CONCRETE TEXTURE ================= */
+      let concretePattern = null;
+      function buildConcreteTile(ctx) {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const g = c.getContext('2d');
+        g.fillStyle = '#475569';
+        g.fillRect(0, 0, 256, 256);
+        // Subtle grain speckles
+        for (let i = 0; i < 650; i++) {
+          const x = Math.random() * 256, y = Math.random() * 256;
+          g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.05)';
+          g.fillRect(x, y, 2, 2);
+        }
+        // Slab joints
+        g.strokeStyle = 'rgba(15, 23, 42, 0.34)';
+        g.lineWidth = 2;
+        for (let p = 0; p < 256; p += 64) {
+          g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 256); g.stroke();
+          g.beginPath(); g.moveTo(0, p); g.lineTo(256, p); g.stroke();
+        }
+        // Faint tire tracks & oil stain
+        g.fillStyle = 'rgba(15, 23, 42, 0.08)';
+        g.beginPath(); g.ellipse(128, 128, 22, 11, 0.2, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(15, 23, 42, 0.045)';
+        g.fillRect(46, 0, 10, 256);
+        g.fillRect(196, 0, 10, 256);
+        concretePattern = ctx.createPattern(c, 'repeat');
+      }
+
+      /* ================= 6. GAME STATE ================= */
+      const apronCanvas = document.getElementById('apronCanvas');
+      const ctx = apronCanvas.getContext('2d');
+      const pipCanvas = document.getElementById('pipCanvas');
+      const pCtx = pipCanvas.getContext('2d');
+      const stageEl = document.getElementById('stage');
+
+      let W = 390, H = 520, dpr = 1;
+      let PW = 120, PH = 54;
+      let lastTs = 0, animT = 0;
+
+      let mode = 'start'; // start | play | report
+      let selectedLv = 1;
+      let shiftCode = '#A7K2';
+      let flightNo = 'CX842';
+      let gate = 'S24';
+      let wx = 'day';
+      let slotLimit = 0;
+
+      let ac = AIRCRAFT[0];
+      let liv = LIVERIES[0];
+      let pushDir = -1; // -1 TAIL_LEFT (east heading 0), +1 TAIL_RIGHT (west heading PI)
+      let targetX = -22, targetY = TAXI_Y, targetH = 0;
+      let tolD = 4.5, tolL = 2.8, tolH = 13;
+      let windKt = 0, windDir = 1; // +1 blowing East, -1 blowing West
+
+      // Single-source-of-truth physics state
+      let mx = 0, my = -9.9, h = -Math.PI / 2, v = 0;
+      let steer = 0, phi = 0; // phi = lagged towbar visual angle
+      let pinIn = false, brakeOn = true;
+      let zoomFollow = false;
+      let camX = 0, camY = 5, camScale = 6;
+
+      let holdPush = false, holdPull = false;
+      let steerPtrId = null;
+      let shields = 3, elapsed = 0, minClrSeen = 99, trucksYielded = 0;
+      let clrL = 12, clrR = 12;
+      let grazeCd = 0, shakeT = 0, lightningT = 0, thunderCd = 0;
+      let autoHornReminderCd = 0;
+
+      let neighbors = [];
+      let trucks = [];
+      let raindrops = [];
+      let ripples = [];
+
+      function setTicker(msg, tone) {
+        const el = document.getElementById('tickerMsg');
+        el.textContent = msg;
+        el.className = 'ticker-msg ' + (tone || 'cyan');
+      }
+
+      /* ================= 7. LEVEL SETUP ================= */
+      function setupLevel(lvNum, playNow) {
+        const cfg = LEVELS[clamp(lvNum - 1, 0, LEVELS.length - 1)];
+        selectedLv = cfg.lv;
+        ac = AIRCRAFT[cfg.ac];
+        liv = pick(LIVERIES);
+        shiftCode = '#' + Math.random().toString(36).slice(2, 6).toUpperCase();
+        flightNo = liv.code + Math.floor(100 + Math.random() * 880);
+        gate = pick(GATES);
+        wx = cfg.wx;
+        slotLimit = cfg.slot;
+        tolD = cfg.tolD; tolL = cfg.tolL; tolH = cfg.tolH;
+        windKt = cfg.wind;
+        windDir = Math.random() < 0.5 ? 1 : -1;
+
+        pushDir = (cfg.lv === 1) ? -1 : (Math.random() < 0.5 ? -1 : 1);
+        const tDist = clamp(ac.noseToMain * 1.15 + 4, 18, 28);
+        targetX = pushDir === -1 ? -tDist : tDist;
+        targetY = TAXI_Y;
+        targetH = pushDir === -1 ? 0 : Math.PI; // -1 tail left => nose faces East (0)
+
+        // Exact aircraft placement facing UP/North (-PI/2)
+        mx = 0;
+        my = TAIL_START_Y - ac.tailTip;
+        h = -Math.PI / 2;
+        v = 0; steer = 0; phi = 0;
+        pinIn = false; brakeOn = true;
+        holdPush = false; holdPull = false;
+        shields = 3; elapsed = 0; minClrSeen = 99; trucksYielded = 0;
+        grazeCd = 0; shakeT = 0; lightningT = 0; autoHornReminderCd = 0;
+
+        // Flanking parked aircraft neighbors (guaranteed solvable margin)
+        const nPool = cfg.lv >= 9 ? [2, 3] : (cfg.lv >= 5 ? [1, 2] : [0, 1]);
+        neighbors = [];
+        if (cfg.nbr >= 1) {
+          const nL = AIRCRAFT[pick(nPool)];
+          neighbors.push({ ac: nL, liv: pick(LIVERIES), x: -(ac.halfSpan + cfg.gap + nL.halfSpan), y: TAIL_START_Y - nL.tailTip });
+        }
+        if (cfg.nbr >= 2) {
+          const nR = AIRCRAFT[pick(nPool)];
+          neighbors.push({ ac: nR, liv: pick(LIVERIES), x: (ac.halfSpan + cfg.gap + nR.halfSpan), y: TAIL_START_Y - nR.tailTip });
+        }
+
+        // Fixed, Smart GSE Service Road Trucks (ZERO on LV.1 & LV.2!)
+        trucks = [];
+        const kinds = ['catering', 'fuel', 'baggage', 'ops'];
+        for (let i = 0; i < cfg.trucks; i++) {
+          const west = i % 2 === 0;
+          trucks.push({
+            id: i,
+            kind: pick(kinds),
+            dir: west ? -1 : 1, // -1 upper westbound lane, +1 lower eastbound lane
+            x: west ? rand(24, 42) : rand(-42, -24),
+            y: west ? LANE_UP_Y : LANE_DN_Y,
+            spd: 0,
+            maxSpd: rand(4.8, 6.2),
+            len: 6.4,
+            w: 2.5,
+            state: 'CRUISE', // CRUISE | YIELD_HOLD | YIELD_REVERSE
+            honked: false,
+            hazardT: 0
+          });
+        }
+
+        // Rain & Puddles
+        raindrops = [];
+        ripples = [];
+        const rCnt = wx === 'storm' ? 95 : (wx === 'rain' ? 50 : 0);
+        for (let i = 0; i < rCnt; i++) {
+          raindrops.push({ x: Math.random(), y: Math.random(), l: 0.03 + Math.random() * 0.04, s: 1.0 + Math.random() * 0.7 });
+        }
+        if (wx === 'rain' || wx === 'storm') {
+          for (let i = 0; i < 8; i++) {
+            ripples.push({ x: rand(-30, 30), y: rand(-20, 32), r: rand(0.2, 2.2), maxR: rand(1.8, 3.2) });
+          }
+        }
+
+        // HUD Update
+        document.getElementById('hudShift').textContent = 'LV.' + cfg.lv + ' ' + shiftCode;
+        document.getElementById('hudAc').textContent = flightNo + ' · ' + ac.short;
+        document.getElementById('hudTime').textContent = '00:00';
+        document.getElementById('hudShields').textContent = '🛡️'.repeat(shields);
+
+        const wp = document.getElementById('windPill');
+        if (windKt > 0) {
+          wp.classList.remove('hidden');
+          document.getElementById('windArrow').textContent = windDir > 0 ? '➜' : '⬅';
+          document.getElementById('windText').textContent = windKt + ' kt';
+        } else {
+          wp.classList.add('hidden');
+        }
+
+        syncDeckUI();
+        if (playNow) {
+          mode = 'play';
+          document.getElementById('startModal').classList.add('hidden');
+          document.getElementById('reportModal').classList.add('hidden');
+          const dirTxt = pushDir === -1 ? '推左尾面向東' : '推右尾面向西';
+          setTicker('機坪塔台: ' + gate + ' ' + dirTxt + '，先按「PIN 插銷」連上拖桿。', 'cyan');
+        }
+      }
+
+      /* ================= 8. ALIGNMENT & ACTIONS ================= */
+      function getAlign() {
+        const dDist = Math.abs(mx - targetX);
+        const dLat = Math.abs(my - targetY);
+        const dHdg = Math.abs(wrapAngle(h - targetH)) * RAD2DEG;
+        const okD = dDist <= tolD;
+        const okL = dLat <= tolL;
+        const okH = dHdg <= tolH;
+        const ready = okD && okL && okH && Math.abs(v) < 0.25 && brakeOn && pinIn;
+        return { dDist, dLat, dHdg, okD, okL, okH, ready };
+      }
+
+      function syncDeckUI() {
+        const al = getAlign();
+        const pinBtn = document.getElementById('pinBtn');
+        const pinBadge = document.getElementById('pinBadge');
+        const chip = document.getElementById('miniChip');
+        const brakeBtn = document.getElementById('brakeBtn');
+        const zoomBtn = document.getElementById('zoomBtn');
+        const pushPedal = document.getElementById('pushPedal');
+
+        brakeBtn.classList.toggle('brake-on', brakeOn);
+        brakeBtn.innerHTML = '<span class="led-dot"></span>🛑 BRAKE<span class="sub">煞車 ' + (brakeOn ? 'ON' : 'OFF') + '</span>';
+        zoomBtn.innerHTML = '🔍 ZOOM<span class="sub">' + (zoomFollow ? 'FOLLOW 近鏡' : 'FULL 全景') + '</span>';
+
+        if (!pinIn) {
+          pinBtn.className = 'op-btn pin-prompt';
+          pinBtn.innerHTML = '🔩 PIN 插銷<span class="sub">INSERT</span>';
+          pinBadge.className = 'pin-dot pulse';
+          pinBadge.textContent = 'REMOVED';
+          chip.className = 'mini-chip';
+          chip.textContent = '① 先插 PIN 鎖定轉向';
+        } else if (al.ready) {
+          pinBtn.className = 'op-btn pin-ready';
+          pinBtn.innerHTML = '✅ 拆銷完工!<span class="sub">REMOVE PIN</span>';
+          pinBadge.className = 'pin-dot pulse';
+          pinBadge.textContent = 'REMOVE!';
+          chip.className = 'mini-chip ready';
+          chip.textContent = '對齊停定 — 按拆銷完工!';
+        } else {
+          pinBtn.className = 'op-btn pin-in';
+          pinBtn.innerHTML = '🔩 PIN 已插<span class="sub">INSERTED</span>';
+          pinBadge.className = 'pin-dot in';
+          pinBadge.textContent = 'INSERTED';
+          chip.className = 'mini-chip';
+          if (al.okD && al.okL && al.okH && !brakeOn) {
+            chip.textContent = '已進目標區 — 按 BRAKE 煞車!';
+          } else {
+            chip.textContent = pushDir === -1 ? '② 推左尾 (TAIL L) 面向東對齊黃線' : '② 推右尾 (TAIL R) 面向西對齊黃線';
+          }
+        }
+
+        pushPedal.classList.toggle('done-cta', al.ready);
+        pushPedal.textContent = al.ready ? '✅ 拆銷完工!' : '◀ PUSH 推出';
+
+        // Dynamic steering direction badges
+        const dl = document.getElementById('dirBadgeL');
+        const dr = document.getElementById('dirBadgeR');
+        const pulling = holdPull || v > 0.25;
+        dl.textContent = pulling ? '◄ NOSE L' : '◄ TAIL L';
+        dr.textContent = pulling ? 'NOSE R ►' : 'TAIL R ►';
+        dl.classList.toggle('on', steer < -0.1);
+        dr.classList.toggle('on', steer > 0.1);
+        document.getElementById('steerKnob').style.left = (50 + steer * 42) + '%';
+      }
+
+      function onPinClick() {
+        if (mode !== 'play') return;
+        sfx.unlock();
+        const al = getAlign();
+        if (!pinIn) {
+          pinIn = true;
+          brakeOn = false;
+          sfx.pinClunk();
+          setTicker('BYPASS PIN 已插入！防撞燈亮起，解除煞車可開始後推。', 'green');
+          syncDeckUI();
+          return;
+        }
+        if (al.ready) {
+          finishShift(true);
+          return;
+        }
+        if (al.okD && al.okL && al.okH && !brakeOn) {
+          setTicker('請先按「BRAKE 煞車」停定飛機再拆銷完工！', 'amber');
+        } else {
+          setTicker('未進入綠色對齊框（ΔDIST ' + al.dDist.toFixed(1) + 'm / ΔHDG ' + al.dHdg.toFixed(0) + '°）', 'amber');
+        }
+      }
+
+      function triggerHorn() {
+        if (mode !== 'play') return;
+        sfx.unlock();
+        sfx.airhorn();
+        let anyReversing = false;
+        const corridorHalf = Math.max(15, ac.halfSpan * 0.85);
+        for (const t of trucks) {
+          if (Math.abs(t.x) < corridorHalf + 30) {
+            if (t.state !== 'YIELD_REVERSE') {
+              t.state = 'YIELD_REVERSE';
+              if (!t.honked) {
+                t.honked = true;
+                trucksYielded++;
+              }
+            }
+            anyReversing = true;
+          }
+        }
+        if (anyReversing) {
+          setTicker('地勤車收到，即刻退後讓機! (+50 禮讓分)', 'green');
+        } else {
+          setTicker('📢 響號！前方通道暫時暢通。', 'cyan');
+        }
+      }
+
+      function finishShift(passed, code, quote) {
+        mode = 'report';
+        holdPush = false; holdPull = false; v = 0;
+        sfx.hum(false, 0);
+        sfx.tickReverse(0, false);
+
+        const al = getAlign();
+        let score = 0, grade = 'C';
+        if (passed) {
+          sfx.successChord();
+          const acc = Math.max(0, 1000 - al.dDist * 70 - al.dLat * 110 - al.dHdg * 28);
+          score = Math.round(600 + acc + trucksYielded * 50 + shields * 150 + Math.max(0, 180 - elapsed * 2));
+          if (al.dDist <= tolD * 0.55 && al.dLat <= tolL * 0.55 && al.dHdg <= tolH * 0.55 && shields === 3) grade = 'S';
+          else if (al.dDist <= tolD * 0.8 && al.dHdg <= tolH * 0.8) grade = 'A';
+          else grade = 'B';
+          saveScore(selectedLv, score, grade);
+
+          document.getElementById('rTitle').textContent = '後推交機報告單';
+          const st = document.getElementById('rStamp');
+          st.textContent = 'GRADE ' + grade;
+          st.classList.add('pass');
+          document.getElementById('rGrade').textContent = grade === 'S' ? '金牌推機大師 (S)' : (grade === 'A' ? '精準地勤師傅 (A)' : '安全放行 (B)');
+          document.getElementById('rQuote').textContent = grade === 'S'
+            ? '「推得靚到好似畫出嚟咁，機長喺窗邊豎起大拇指！」'
+            : '「BYPASS PIN 已安全拔除，右邊畀你睇，祝飛行愉快！」';
+        } else {
+          sfx.incident();
+          shakeT = 0.35;
+          document.getElementById('rTitle').textContent = 'AOG 安全擦撞報告單';
+          const st = document.getElementById('rStamp');
+          st.textContent = code || 'AOG';
+          st.classList.remove('pass');
+          document.getElementById('rGrade').textContent = '即時停機檢查';
+          document.getElementById('rQuote').textContent = quote || '「翼尖擦到隔離架機，維修部要填表開工！」';
+        }
+
+        document.getElementById('rShiftId').textContent = 'HKIA DISPATCH • LV.' + selectedLv + ' ' + shiftCode;
+        document.getElementById('rScore').textContent = String(score);
+        document.getElementById('rHdg').textContent = al.dHdg.toFixed(1) + '°';
+        document.getElementById('rLat').textContent = al.dLat.toFixed(1) + 'm';
+        document.getElementById('rDist').textContent = al.dDist.toFixed(1) + 'm';
+        document.getElementById('rClr').textContent = (minClrSeen < 90 ? minClrSeen.toFixed(1) : '--') + 'm';
+        document.getElementById('rYield').textContent = trucksYielded + ' 架';
+        document.getElementById('rTime').textContent = elapsed.toFixed(1) + 's';
+        document.getElementById('rNextBtn').classList.toggle('hidden', !passed || selectedLv >= 10);
+        document.getElementById('reportModal').classList.remove('hidden');
+      }
+
+      /* ================= 9. PHYSICS & SMART 3-STATE TRUCK AI ================= */
+      function update(dt) {
+        animT += dt;
+        if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
+        if (grazeCd > 0) grazeCd = Math.max(0, grazeCd - dt);
+        if (lightningT > 0) lightningT = Math.max(0, lightningT - dt);
+        if (thunderCd > 0) thunderCd = Math.max(0, thunderCd - dt);
+        if (autoHornReminderCd > 0) autoHornReminderCd = Math.max(0, autoHornReminderCd - dt);
+
+        if (wx === 'storm' && Math.random() < 0.006 && thunderCd <= 0) {
+          lightningT = 0.16;
+          thunderCd = 5.5;
+          sfx.thunder();
+        }
+        for (const r of raindrops) {
+          r.y += r.s * dt; r.x -= r.s * 0.22 * dt;
+          if (r.y > 1.05) { r.y = -0.05; r.x = Math.random() * 1.15; }
+        }
+        for (const rp of ripples) {
+          rp.r += dt * 1.6;
+          if (rp.r > rp.maxR) { rp.r = 0.15; rp.x = rand(-30, 30); rp.y = rand(-20, 32); }
+        }
+
+        // Update Smart 3-State GSE Trucks (EVEN on start screen for live apron!)
+        const corridorHalf = Math.max(13, ac.halfSpan * 0.8);
+        const stopLineX = corridorHalf + 4.0;
+        const planeMovingToRoad = pinIn && (v < -0.15 || my > TAIL_START_Y - ac.tailTip - 2);
+        const tailY = my - Math.sin(h) * ac.tailTip;
+        let anyRev = false;
+
+        for (const t of trucks) {
+          t.hazardT += dt;
+          const inCorridor = Math.abs(t.x) < corridorHalf + 2.5;
+
+          // Anti-softlock auto safety reverse if player backs close to a truck inside corridor
+          if (mode === 'play' && inCorridor && t.state !== 'YIELD_REVERSE' && tailY >= ROAD_Y1 - 10.5 && v < -0.1) {
+            t.state = 'YIELD_REVERSE';
+            if (autoHornReminderCd <= 0) {
+              autoHornReminderCd = 4.0;
+              setTicker('地勤車緊急退讓中 — 下次早啲響號!', 'amber');
+            }
+          }
+
+          if (t.state === 'YIELD_REVERSE') {
+            anyRev = true;
+            // Reverse briskly opposite to facing dir until well outside corridor
+            t.spd = -6.8;
+            t.x += t.dir * t.spd * dt;
+            if (Math.abs(t.x) > stopLineX + 12) {
+              t.state = planeMovingToRoad ? 'YIELD_HOLD' : 'CRUISE';
+              t.spd = 0;
+            }
+            // Chain-reaction anti-deadlock: push rear trucks in same lane back in sync
+            for (const other of trucks) {
+              if (other === t || other.dir !== t.dir) continue;
+              const behind = (t.x - other.x) * t.dir > 0 && Math.abs(t.x - other.x) < 12;
+              if (behind && other.state !== 'YIELD_REVERSE') {
+                other.state = 'YIELD_REVERSE';
+              }
+            }
+          } else if (t.state === 'YIELD_HOLD') {
+            t.spd = 0;
+            // Resume cruising once plane clears the road or hasn't started pushing
+            if (!planeMovingToRoad || tailY > ROAD_Y2 + 6 || my > ROAD_Y2 + 8) {
+              t.state = 'CRUISE';
+            }
+          } else {
+            // CRUISE
+            const approachingCorridor = (t.x * t.dir < 0) && Math.abs(t.x) > stopLineX && Math.abs(t.x) < stopLineX + 12;
+            if (planeMovingToRoad && approachingCorridor) {
+              t.spd = Math.max(0, t.spd - 9.0 * dt);
+              if (t.spd < 0.25) { t.spd = 0; t.state = 'YIELD_HOLD'; }
+            } else {
+              t.spd += (t.maxSpd - t.spd) * Math.min(1, dt * 3.0);
+              t.x += t.dir * t.spd * dt;
+              // Wrap smoothly far off-screen
+              if (t.dir > 0 && t.x > 58) t.x = -58;
+              if (t.dir < 0 && t.x < -58) t.x = 58;
+            }
+          }
+        }
+        sfx.tickReverse(dt, mode === 'play' && anyRev);
+
+        if (mode !== 'play') return;
+        elapsed += dt;
+        const mm = String(Math.floor(elapsed / 60)).padStart(2, '0');
+        const ss = String(Math.floor(elapsed % 60)).padStart(2, '0');
+        document.getElementById('hudTime').textContent = mm + ':' + ss;
+        if (slotLimit > 0 && elapsed > slotLimit) {
+          finishShift(false, 'SLOT MISS', '超過颱風延誤起飛時段，航班需要重新排隊！');
+          return;
+        }
+
+        // Longitudinal tug acceleration & smooth release decel
+        const canMove = pinIn && !brakeOn;
+        if (canMove && holdPush) {
+          v = Math.max(-3.6, v - 2.3 * dt);
+        } else if (canMove && holdPull) {
+          v = Math.min(2.6, v + 2.1 * dt);
+        } else {
+          const decel = brakeOn ? 5.8 : 2.6;
+          if (v > 0) v = Math.max(0, v - decel * dt);
+          else if (v < 0) v = Math.min(0, v + decel * dt);
+        }
+
+        // Sign-verified bicycle kinematics
+        const alpha = steer * MAX_STEER;
+        phi += (alpha - phi) * Math.min(1, dt * 6.5); // smooth hydraulic towbar lag
+        const fwdX = Math.cos(h), fwdY = Math.sin(h);
+        const rgtX = -Math.sin(h), rgtY = Math.cos(h);
+
+        mx += fwdX * v * dt;
+        my += fwdY * v * dt;
+        h = wrapAngle(h + (v / ac.noseToMain) * Math.tan(alpha) * dt);
+
+        // Mild realistic crosswind nudge on tail (LV.4+) while moving
+        if (windKt > 0 && Math.abs(v) > 0.25) {
+          const gust = windKt * (0.7 + 0.3 * Math.sin(animT * 1.3));
+          mx += windDir * gust * 0.0045 * dt;
+        }
+
+        // Wingtip clearance against neighboring parked aircraft
+        const tipLX = mx - rgtX * ac.halfSpan, tipLY = my - rgtY * ac.halfSpan;
+        const tipRX = mx + rgtX * ac.halfSpan, tipRY = my + rgtY * ac.halfSpan;
+        clrL = 99; clrR = 99;
+        for (const nb of neighbors) {
+          if (Math.abs(nb.y - tipLY) < 12.5) {
+            const d = Math.abs(tipLX - nb.x) - nb.ac.halfSpan;
+            clrL = Math.min(clrL, Math.max(0, d));
+            if (d < -0.5) { finishShift(false, 'WINGTIP', '左翼尖擦撞隔離停泊客機，即時停機檢查！'); return; }
+          }
+          if (Math.abs(nb.y - tipRY) < 12.5) {
+            const d = Math.abs(tipRX - nb.x) - nb.ac.halfSpan;
+            clrR = Math.min(clrR, Math.max(0, d));
+            if (d < -0.5) { finishShift(false, 'WINGTIP', '右翼尖擦撞隔離停泊客機，即時停機檢查！'); return; }
+          }
+        }
+        const minClr = Math.min(clrL, clrR);
+        if (minClr < minClrSeen) minClrSeen = minClr;
+        if (minClr < 4.0 && animT % 1.2 < 0.03) {
+          setTicker('⚠️ ' + (clrL < clrR ? '左' : '右') + '翼尖距離鄰機僅 ' + minClr.toFixed(1) + 'm，小心扭桿！', 'amber');
+        }
+
+        // Truck graze check (forgiving minor bump -> costs 1 shield, bounces)
+        if (grazeCd <= 0) {
+          for (const t of trucks) {
+            if (Math.hypot(mx - t.x, my - t.y) < 4.2 || Math.hypot(tailY - t.y, mx - t.x) < 3.6) {
+              grazeCd = 2.0;
+              shields = Math.max(0, shields - 1);
+              shakeT = 0.25;
+              v = -v * 0.4;
+              sfx.incident();
+              document.getElementById('hudShields').textContent = '🛡️'.repeat(shields);
+              setTicker('⚠️ 輕微擦撞地勤車！扣除 1 枚安全盾牌。', 'red');
+              if (shields <= 0) { finishShift(false, 'INCIDENT', '安全盾牌耗盡，機場地勤主管召見！'); return; }
+              break;
+            }
+          }
+        }
+
+        sfx.hum(pinIn, Math.abs(v));
+        sfx.tickProx(dt, minClr);
+
+        // Update wingtip clearance HUD bars
+        const setBar = (idB, idV, val) => {
+          const pct = clamp((val / 12) * 100, 0, 100);
+          const col = val < 3.5 ? '#ef4444' : (val < 6.0 ? '#f59e0b' : '#10b981');
+          const elB = document.getElementById(idB);
+          elB.style.width = pct + '%';
+          elB.style.background = col;
+          document.getElementById(idV).textContent = val < 90 ? val.toFixed(1) + 'm' : '--m';
+        };
+        setBar('clrBarL', 'clrValL', clrL);
+        setBar('clrBarR', 'clrValR', clrR);
+
+        // Update PiP numbers (subtle brief static flicker on LV.9-10 storms)
+        const al = getAlign();
+        const pipBox = document.getElementById('pipBox');
+        const glitch = selectedLv >= 9 && wx === 'storm' && Math.sin(animT * 7.3) > 0.94;
+        pipBox.classList.toggle('flicker', glitch);
+        const setPip = (id, txt, ok, warn) => {
+          const el = document.getElementById(id);
+          el.textContent = glitch ? '---' : txt;
+          el.className = 'v ' + (ok ? 'ok' : (warn ? 'warn' : 'bad'));
+        };
+        setPip('pipDist', al.dDist.toFixed(1) + 'm', al.okD, al.dDist < tolD * 1.8);
+        setPip('pipLat', al.dLat.toFixed(1) + 'm', al.okL, al.dLat < tolL * 1.8);
+        setPip('pipHdg', al.dHdg.toFixed(0) + '°', al.okH, al.dHdg < tolH * 2.0);
+
+        syncDeckUI();
+      }
+
+      /* ================= 10. TOP-DOWN RENDERER ================= */
+      function drawAircraft(a, l, x, y, ang, isGhost, isPlayer) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        ctx.globalAlpha = isGhost ? 0.22 : 1;
+
+        // Soft drop shadow
+        if (!isGhost) {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+          ctx.beginPath();
+          ctx.ellipse(-0.9, 1.1, a.noseToMain * 0.95, a.fuseW * 0.72, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Swept main wings
+        ctx.fillStyle = isGhost ? '#10b981' : '#e2e8f0';
+        ctx.strokeStyle = isGhost ? '#34d399' : '#334155';
+        ctx.lineWidth = 0.22;
+        ctx.beginPath();
+        ctx.moveTo(a.noseToMain * 0.28, -a.fuseW * 0.45);
+        ctx.lineTo(-a.tailTip * 0.36, -a.halfSpan);
+        ctx.lineTo(-a.tailTip * 0.56, -a.halfSpan);
+        ctx.lineTo(-a.tailTip * 0.2, -a.fuseW * 0.45);
+        ctx.lineTo(-a.tailTip * 0.2, a.fuseW * 0.45);
+        ctx.lineTo(-a.tailTip * 0.56, a.halfSpan);
+        ctx.lineTo(-a.tailTip * 0.36, a.halfSpan);
+        ctx.lineTo(a.noseToMain * 0.28, a.fuseW * 0.45);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Winglet tips
+        ctx.fillStyle = isGhost ? '#34d399' : l.tip;
+        ctx.fillRect(-a.tailTip * 0.56, -a.halfSpan - 0.35, 2.2, 0.7);
+        ctx.fillRect(-a.tailTip * 0.56, a.halfSpan - 0.35, 2.2, 0.7);
+
+        // Engines (2 or 4)
+        if (!isGhost) {
+          const engYs = a.eng === 4
+            ? [-a.halfSpan * 0.36, -a.halfSpan * 0.62, a.halfSpan * 0.36, a.halfSpan * 0.62]
+            : [-a.halfSpan * 0.35, a.halfSpan * 0.35];
+          ctx.fillStyle = '#475569';
+          for (const ey of engYs) {
+            ctx.beginPath();
+            ctx.ellipse(a.noseToMain * 0.04, ey, 2.1, 0.95, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Horizontal tailplane
+        ctx.fillStyle = isGhost ? '#10b981' : '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(-a.tailTip * 0.68, -a.fuseW * 0.3);
+        ctx.lineTo(-a.tailTip * 0.95, -a.halfSpan * 0.36);
+        ctx.lineTo(-a.tailTip * 1.02, -a.halfSpan * 0.32);
+        ctx.lineTo(-a.tailTip * 0.95, a.halfSpan * 0.36);
+        ctx.lineTo(-a.tailTip * 0.68, a.fuseW * 0.3);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Fuselage
+        ctx.fillStyle = isGhost ? '#10b981' : l.body;
+        ctx.beginPath();
+        ctx.moveTo(a.noseToMain + a.noseTip, 0);
+        ctx.quadraticCurveTo(a.noseToMain + a.noseTip * 0.6, -a.fuseW * 0.52, a.noseToMain * 0.7, -a.fuseW * 0.52);
+        ctx.lineTo(-a.tailTip * 0.75, -a.fuseW * 0.45);
+        ctx.lineTo(-a.tailTip, 0);
+        ctx.lineTo(-a.tailTip * 0.75, a.fuseW * 0.45);
+        ctx.lineTo(a.noseToMain * 0.7, a.fuseW * 0.52);
+        ctx.quadraticCurveTo(a.noseToMain + a.noseTip * 0.6, a.fuseW * 0.52, a.noseToMain + a.noseTip, 0);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        if (!isGhost) {
+          // Airline livery stripe & vertical tail
+          ctx.fillStyle = l.stripe;
+          ctx.fillRect(-a.tailTip * 0.55, -a.fuseW * 0.46, a.noseToMain * 0.95, 0.45);
+          ctx.fillRect(-a.tailTip * 0.55, a.fuseW * 0.46 - 0.45, a.noseToMain * 0.95, 0.45);
+          ctx.fillStyle = l.tail;
+          ctx.fillRect(-a.tailTip, -0.35, a.tailTip * 0.42, 0.7);
+          // Cockpit windows
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(a.noseToMain + a.noseTip * 0.35, 0, a.fuseW * 0.28, -1.1, 1.1);
+          ctx.fill();
+
+          // Wingtip nav lights & strobes
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath(); ctx.arc(-a.tailTip * 0.46, -a.halfSpan, 0.55, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#10b981';
+          ctx.beginPath(); ctx.arc(-a.tailTip * 0.46, a.halfSpan, 0.55, 0, Math.PI * 2); ctx.fill();
+
+          if (isPlayer) {
+            // Flashing red anti-collision beacon once PIN inserted
+            if (pinIn && Math.sin(animT * 7.2) > 0.35) {
+              ctx.fillStyle = 'rgba(239, 68, 68, 0.95)';
+              ctx.beginPath(); ctx.arc(0, 0, 1.0, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
+              ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+            }
+            // Night/dusk nose taxi light cone
+            if (wx !== 'day') {
+              const lg = ctx.createRadialGradient(a.noseToMain + a.noseTip, 0, 0.4, a.noseToMain + a.noseTip + 8, 0, 10);
+              lg.addColorStop(0, 'rgba(254, 249, 195, 0.36)');
+              lg.addColorStop(1, 'rgba(254, 249, 195, 0)');
+              ctx.fillStyle = lg;
+              ctx.beginPath();
+              ctx.moveTo(a.noseToMain + a.noseTip, 0);
+              ctx.lineTo(a.noseToMain + a.noseTip + 16, -6);
+              ctx.lineTo(a.noseToMain + a.noseTip + 16, 6);
+              ctx.closePath(); ctx.fill();
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawTruck(t) {
+        ctx.save();
+        ctx.translate(t.x, t.y);
+        if (t.dir < 0) ctx.scale(-1, 1);
+
+        // Drop shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.fillRect(-t.len * 0.5, -t.w * 0.5 + 0.4, t.len, t.w);
+
+        // Chassis body by kind
+        const bodyCol = t.kind === 'fuel' ? '#f8fafc' : (t.kind === 'catering' ? '#e2e8f0' : (t.kind === 'ops' ? '#facc15' : '#38bdf8'));
+        ctx.fillStyle = bodyCol;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 0.2;
+        ctx.fillRect(-t.len * 0.5, -t.w * 0.5, t.len, t.w);
+        ctx.strokeRect(-t.len * 0.5, -t.w * 0.5, t.len, t.w);
+
+        // Cab windshield
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(t.len * 0.22, -t.w * 0.4, t.len * 0.22, t.w * 0.8);
+
+        // Fuel stripe
+        if (t.kind === 'fuel') {
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(-t.len * 0.42, -0.35, t.len * 0.55, 0.7);
+        }
+
+        // Brake / Reverse / Hazard lights
+        if (t.state === 'YIELD_HOLD' || t.state === 'YIELD_REVERSE') {
+          if (Math.sin(t.hazardT * 14) > 0) {
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(t.len * 0.45, -t.w * 0.52, 0.5, 0.55);
+            ctx.fillRect(t.len * 0.45, t.w * 0.52 - 0.55, 0.5, 0.55);
+            ctx.fillRect(-t.len * 0.5, -t.w * 0.52, 0.5, 0.55);
+            ctx.fillRect(-t.len * 0.5, t.w * 0.52 - 0.55, 0.5, 0.55);
+          }
+          if (t.state === 'YIELD_HOLD') {
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(-t.len * 0.52, -t.w * 0.4, 0.35, 0.6);
+            ctx.fillRect(-t.len * 0.52, t.w * 0.4 - 0.6, 0.35, 0.6);
+          }
+          if (t.state === 'YIELD_REVERSE') {
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(-t.len * 0.56, -t.w * 0.42, 0.6, 0.7);
+            ctx.fillRect(-t.len * 0.56, t.w * 0.42 - 0.7, 0.6, 0.7);
+          }
+        }
+        ctx.restore();
+
+        // Crisp world-aligned mini tag for Yield / Reverse
+        if (t.state === 'YIELD_HOLD' || t.state === 'YIELD_REVERSE') {
+          ctx.save();
+          ctx.translate(t.x, t.y - 2.6);
+          ctx.fillStyle = t.state === 'YIELD_REVERSE' ? 'rgba(16,185,129,0.92)' : 'rgba(245,158,11,0.92)';
+          ctx.beginPath(); ctx.roundRect(-3.8, -1.6, 7.6, 3.0, 0.7); ctx.fill();
+          ctx.fillStyle = '#090d14';
+          ctx.font = '900 1.8px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(t.state === 'YIELD_REVERSE' ? '« 退讓' : '讓', 0, -0.05);
+          ctx.restore();
+        }
+      }
+
+      function renderApron() {
+        // Adaptive smooth camera
+        const gateWallY = TAIL_START_Y - ac.tailTip - ac.noseToMain - ac.noseTip - 5.5;
+        const targetCamScale = zoomFollow ? Math.min(W, H) / 48 : Math.min(W / 68, H / (TAXI_Y - gateWallY + 20));
+        const targetCamX = zoomFollow ? mx : (pushDir * 8.5);
+        const targetCamY = zoomFollow ? my : (gateWallY + TAXI_Y) * 0.5 + 3;
+        camScale += (targetCamScale - camScale) * 0.14;
+        camX += (targetCamX - camX) * 0.14;
+        camY += (targetCamY - camY) * 0.14;
+
+        ctx.save();
+        if (shakeT > 0) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6);
+        ctx.fillStyle = '#0b111a';
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.translate(W * 0.5, H * 0.5);
+        ctx.scale(camScale, camScale);
+        ctx.translate(-camX, -camY);
+
+        // Concrete Apron Floor
+        if (!concretePattern) buildConcreteTile(ctx);
+        ctx.save();
+        ctx.scale(0.14, 0.14);
+        ctx.fillStyle = concretePattern || '#475569';
+        ctx.fillRect(-750, -550, 1500, 1100);
+        ctx.restore();
+
+        // Dark Asphalt Rear-of-Stand 2-lane GSE Service Road
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(-90, ROAD_Y1, 180, ROAD_Y2 - ROAD_Y1);
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = 0.25;
+        ctx.setLineDash([2.2, 2.2]);
+        ctx.beginPath(); ctx.moveTo(-90, (ROAD_Y1 + ROAD_Y2) * 0.5); ctx.lineTo(90, (ROAD_Y1 + ROAD_Y2) * 0.5); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Hatched amber/red CROSSING corridor & white YIELD stop lines
+        const corrW = Math.max(13, ac.halfSpan * 0.8);
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.18)';
+        ctx.fillRect(-corrW, ROAD_Y1, corrW * 2, ROAD_Y2 - ROAD_Y1);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 0.65;
+        ctx.beginPath(); ctx.moveTo(-(corrW + 3.2), ROAD_Y1); ctx.lineTo(-(corrW + 3.2), ROAD_Y2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(corrW + 3.2, ROAD_Y1); ctx.lineTo(corrW + 3.2, ROAD_Y2); ctx.stroke();
+
+        // Double-dashed red ERL safety boundary
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.72)';
+        ctx.lineWidth = 0.22;
+        ctx.setLineDash([1.6, 1.2]);
+        ctx.beginPath(); ctx.moveTo(-90, ROAD_Y1 - 0.8); ctx.lineTo(90, ROAD_Y1 - 0.8); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-90, ROAD_Y2 + 0.8); ctx.lineTo(90, ROAD_Y2 + 0.8); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Yellow horizontal Taxilane Centerline
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath(); ctx.moveTo(-90, TAXI_Y); ctx.lineTo(90, TAXI_Y); ctx.stroke();
+
+        // Stand lead-in yellow line
+        ctx.beginPath(); ctx.moveTo(0, gateWallY + 2); ctx.lineTo(0, TAXI_Y); ctx.stroke();
+
+        // Terminal building & steel roof ribs at TOP
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-90, gateWallY - 18, 180, 18);
+        ctx.fillStyle = wx === 'day' ? '#38bdf8' : '#fef08a';
+        ctx.globalAlpha = wx === 'day' ? 0.35 : 0.45;
+        ctx.fillRect(-90, gateWallY - 2.2, 180, 2.2);
+        ctx.globalAlpha = 1;
+        // Gate box sign
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(-4.6, gateWallY + 0.6, 9.2, 4.2);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 2.6px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(gate, 0, gateWallY + 2.8);
+
+        // Retracted yellow-accented Jetbridge
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(-ac.fuseW * 0.9 - 3.2, gateWallY, 3.0, 12.5);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-ac.fuseW * 0.9 - 3.2, gateWallY + 11.4, 3.0, 1.2);
+
+        // Ideal dashed reference pushback curve
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.48)';
+        ctx.lineWidth = 0.35;
+        ctx.setLineDash([1.4, 1.2]);
+        ctx.beginPath();
+        ctx.moveTo(0, TAIL_START_Y - ac.tailTip);
+        ctx.quadraticCurveTo(0, TAXI_Y, targetX, TAXI_Y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Glowing Target Alignment Box & Ghost Aircraft Outline
+        const al = getAlign();
+        ctx.fillStyle = al.okD && al.okL && al.okH ? 'rgba(16, 185, 129, 0.30)' : 'rgba(16, 185, 129, 0.14)';
+        ctx.strokeStyle = al.okD && al.okL && al.okH ? '#34d399' : '#10b981';
+        ctx.lineWidth = 0.45;
+        ctx.strokeRect(targetX - tolD, targetY - tolL, tolD * 2, tolL * 2);
+        ctx.fillRect(targetX - tolD, targetY - tolL, tolD * 2, tolL * 2);
+        drawAircraft(ac, liv, targetX, targetY, targetH, true, false);
+
+        // Wet puddle ripples in rain/storm
+        if (ripples.length > 0) {
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.32)';
+          ctx.lineWidth = 0.15;
+          for (const rp of ripples) {
+            ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+
+        // Live trajectory prediction arc (amber tail / cyan nose)
+        if (pinIn && Math.abs(steer) > 0.04) {
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+          ctx.lineWidth = 0.32;
+          ctx.setLineDash([1.0, 0.9]);
+          ctx.beginPath();
+          let sx = mx, sy = my, sh = h;
+          ctx.moveTo(sx, sy);
+          const sv = holdPull ? 2.5 : -2.5;
+          for (let i = 0; i < 16; i++) {
+            sx += Math.cos(sh) * sv * 0.45;
+            sy += Math.sin(sh) * sv * 0.45;
+            sh = wrapAngle(sh + (sv / ac.noseToMain) * Math.tan(steer * MAX_STEER) * 0.45);
+            ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // GSE Trucks on service road
+        for (const t of trucks) drawTruck(t);
+
+        // Flanking Neighbor Parked Aircraft
+        for (const nb of neighbors) drawAircraft(nb.ac, nb.liv, nb.x, nb.y, -Math.PI / 2, false, false);
+
+        // Player Aircraft
+        drawAircraft(ac, liv, mx, my, h, false, true);
+
+        // Towbar & Articulated Yellow Pushback Tug at Nose Gear
+        const nx = mx + Math.cos(h) * ac.noseToMain;
+        const ny = my + Math.sin(h) * ac.noseToMain;
+        const tugAng = h + phi;
+        const tugX = nx + Math.cos(tugAng) * 5.2;
+        const tugY = ny + Math.sin(tugAng) * 5.2;
+        ctx.strokeStyle = pinIn ? '#ef4444' : '#94a3b8';
+        ctx.lineWidth = 0.55;
+        ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(tugX, tugY); ctx.stroke();
+
+        ctx.save();
+        ctx.translate(tugX, tugY);
+        ctx.rotate(tugAng);
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#090d14';
+        ctx.lineWidth = 0.25;
+        ctx.fillRect(-1.8, -1.35, 3.6, 2.7);
+        ctx.strokeRect(-1.8, -1.35, 3.6, 2.7);
+        if (Math.sin(animT * 10) > 0) {
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(-0.4, -0.9, 0.8, 1.8);
+        }
+        ctx.restore();
+
+        // 2 Animated High-Vis Wing-Walkers
+        const rgtX = -Math.sin(h), rgtY = Math.cos(h);
+        for (const side of [-1, 1]) {
+          const wClr = side < 0 ? clrL : clrR;
+          const wxp = mx + rgtX * (side * (ac.halfSpan + 1.8));
+          const wyp = my + rgtY * (side * (ac.halfSpan + 1.8));
+          ctx.fillStyle = '#a3e635';
+          ctx.beginPath(); ctx.arc(wxp, wyp, 0.65, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = wClr < 4.5 ? '#ef4444' : '#fb923c';
+          ctx.lineWidth = 0.35;
+          const wave = Math.sin(animT * (wClr < 4.5 ? 18 : 7)) * 0.6;
+          ctx.beginPath(); ctx.moveTo(wxp, wyp); ctx.lineTo(wxp + side * 1.1, wyp + wave); ctx.stroke();
+        }
+
+        ctx.restore();
+
+        // Weather atmosphere tint & diagonal rain streaks in screen space
+        if (wx === 'dusk') {
+          ctx.fillStyle = 'rgba(124, 45, 18, 0.14)'; ctx.fillRect(0, 0, W, H);
+        } else if (wx === 'night' || wx === 'rain' || wx === 'storm') {
+          ctx.fillStyle = wx === 'storm' ? 'rgba(2, 6, 23, 0.42)' : 'rgba(2, 6, 23, 0.28)';
+          ctx.fillRect(0, 0, W, H);
+        }
+        if (raindrops.length > 0) {
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for (const r of raindrops) {
+            ctx.moveTo(r.x * W, r.y * H);
+            ctx.lineTo((r.x - r.l * 0.2) * W, (r.y + r.l) * H);
+          }
+          ctx.stroke();
+        }
+        if (lightningT > 0) {
+          ctx.fillStyle = 'rgba(241, 245, 249, 0.25)'; ctx.fillRect(0, 0, W, H);
+        }
+      }
+
+      function renderPip() {
+        pCtx.clearRect(0, 0, PW, PH);
+        const cx = PW * 0.5, cy = PH - 10, r = Math.min(PW * 0.42, PH - 16);
+        // Arc (-60° to +60°)
+        pCtx.strokeStyle = '#334155';
+        pCtx.lineWidth = 6;
+        pCtx.beginPath(); pCtx.arc(cx, cy, r, -Math.PI * 0.83, -Math.PI * 0.17); pCtx.stroke();
+
+        // Active needle for phi
+        const deg = clamp(phi * RAD2DEG, -60, 60);
+        const ang = -Math.PI * 0.5 + (deg / 60) * (Math.PI * 0.33);
+        const col = Math.abs(deg) > 42 ? '#ef4444' : (Math.abs(deg) > 28 ? '#f59e0b' : '#10b981');
+        pCtx.strokeStyle = col;
+        pCtx.lineWidth = 3.5;
+        pCtx.beginPath(); pCtx.moveTo(cx, cy); pCtx.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r); pCtx.stroke();
+
+        pCtx.fillStyle = col;
+        pCtx.font = '900 10px sans-serif';
+        pCtx.textAlign = 'center';
+        pCtx.fillText((deg > 0 ? '+' : '') + Math.round(deg) + '°', cx, cy - 8);
+      }
+
+      /* ================= 11. CONTROLS & UI WIRING ================= */
+      function buildLevelGrid() {
+        const grid = document.getElementById('lvGrid');
+        grid.innerHTML = '';
+        const store = loadStore();
+        let sum = 0;
+        for (const lv of LEVELS) {
+          const rec = store[String(lv.lv)] || { score: 0, grade: '' };
+          sum += rec.score || 0;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'lv-btn' + (lv.lv === selectedLv ? ' sel' : '');
+          b.innerHTML = '<span class="n">LV.' + lv.lv + '</span><span class="g">' + (rec.grade || '-') + '</span><span class="s">' + (rec.score || 0) + '</span>';
+          b.addEventListener('click', () => {
+            selectedLv = lv.lv;
+            setupLevel(selectedLv, false);
+            buildLevelGrid();
+          });
+          grid.appendChild(b);
+        }
+        document.getElementById('totalBest').textContent = sum + ' 分';
+        const c = LEVELS[selectedLv - 1];
+        const cr = store[String(selectedLv)] || { score: 0, grade: '' };
+        document.getElementById('lvDesc').innerHTML = '<strong>LV.' + c.lv + '</strong> ' + c.desc;
+        document.getElementById('lvBest').textContent = cr.grade ? (cr.grade + ' / ' + cr.score) : '未過關';
+      }
+
+      // Multi-touch Steering Slider
+      const steerTrack = document.getElementById('steerTrack');
+      const applySteerX = (clientX) => {
+        const r = steerTrack.getBoundingClientRect();
+        const u = clamp((clientX - r.left) / Math.max(1, r.width), 0, 1);
+        steer = clamp((u - 0.5) * 2.12, -1, 1);
+        if (Math.abs(steer) < 0.06) steer = 0;
+        syncDeckUI();
+      };
+      steerTrack.addEventListener('pointerdown', e => {
+        e.preventDefault(); sfx.unlock();
+        steerPtrId = e.pointerId;
+        try { steerTrack.setPointerCapture(e.pointerId); } catch (err) {}
+        applySteerX(e.clientX);
+      });
+      steerTrack.addEventListener('pointermove', e => {
+        if (e.pointerId !== steerPtrId) return;
+        e.preventDefault(); applySteerX(e.clientX);
+      });
+      const endSteer = e => { if (e.pointerId === steerPtrId) steerPtrId = null; };
+      steerTrack.addEventListener('pointerup', endSteer);
+      steerTrack.addEventListener('pointercancel', endSteer);
+
+      document.getElementById('zeroBtn').addEventListener('pointerdown', e => { e.preventDefault(); steer = 0; syncDeckUI(); });
+
+      // Dual Pedals
+      const pushPedal = document.getElementById('pushPedal');
+      const pullPedal = document.getElementById('pullPedal');
+      pushPedal.addEventListener('pointerdown', e => {
+        e.preventDefault(); sfx.unlock();
+        if (getAlign().ready) { finishShift(true); return; }
+        if (!pinIn) { setTicker('請先按「PIN 插銷」再開始後推！', 'amber'); return; }
+        if (brakeOn) { setTicker('請先解除「BRAKE 煞車」再踩油門！', 'amber'); return; }
+        holdPush = true; pushPedal.classList.add('held');
+      });
+      const endPush = () => { holdPush = false; pushPedal.classList.remove('held'); };
+      pushPedal.addEventListener('pointerup', endPush);
+      pushPedal.addEventListener('pointercancel', endPush);
+      pushPedal.addEventListener('pointerleave', endPush);
+
+      pullPedal.addEventListener('pointerdown', e => {
+        e.preventDefault(); sfx.unlock();
+        if (!pinIn) { setTicker('請先按「PIN 插銷」再操作拖車！', 'amber'); return; }
+        if (brakeOn) { setTicker('請先解除「BRAKE 煞車」再拉前！', 'amber'); return; }
+        holdPull = true; pullPedal.classList.add('held');
+      });
+      const endPull = () => { holdPull = false; pullPedal.classList.remove('held'); };
+      pullPedal.addEventListener('pointerup', endPull);
+      pullPedal.addEventListener('pointercancel', endPull);
+      pullPedal.addEventListener('pointerleave', endPull);
+
+      // Deck buttons
+      document.getElementById('pinBtn').addEventListener('click', onPinClick);
+      document.getElementById('hornBtn').addEventListener('click', triggerHorn);
+      document.getElementById('brakeBtn').addEventListener('click', () => {
+        sfx.unlock(); brakeOn = !brakeOn; sfx.brakeHiss(); syncDeckUI();
+      });
+      document.getElementById('zoomBtn').addEventListener('click', () => {
+        zoomFollow = !zoomFollow; syncDeckUI();
+      });
+      document.getElementById('pipBox').addEventListener('click', () => {
+        document.getElementById('pipBox').classList.toggle('collapsed');
+      });
+      document.getElementById('muteBtn').addEventListener('click', () => {
+        sfx.muted = !sfx.muted;
+        document.getElementById('muteBtn').textContent = sfx.muted ? '🔇' : '🔊';
+      });
+
+      const goHome = () => {
+        mode = 'start';
+        sfx.hum(false, 0);
+        buildLevelGrid();
+        document.getElementById('reportModal').classList.add('hidden');
+        document.getElementById('startModal').classList.remove('hidden');
+      };
+      document.getElementById('homeBtn').addEventListener('click', goHome);
+      document.getElementById('rMenuBtn').addEventListener('click', goHome);
+      document.getElementById('startBtn').addEventListener('click', () => setupLevel(selectedLv, true));
+      document.getElementById('rRetryBtn').addEventListener('click', () => setupLevel(selectedLv, true));
+      document.getElementById('rNextBtn').addEventListener('click', () => setupLevel(Math.min(10, selectedLv + 1), true));
+
+      /* ================= 12. RESIZE & MAIN LOOP ================= */
+      function resize() {
+        const r = stageEl.getBoundingClientRect();
+        if (r.width < 10 || r.height < 10) return;
+        W = r.width; H = r.height;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        apronCanvas.width = Math.round(W * dpr);
+        apronCanvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const pr = pipCanvas.getBoundingClientRect();
+        PW = Math.max(80, pr.width || 120);
+        PH = Math.max(40, pr.height || 54);
+        pipCanvas.width = Math.round(PW * dpr);
+        pipCanvas.height = Math.round(PH * dpr);
+        pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(stageEl);
+      window.addEventListener('resize', resize);
+
+      function loop(ts) {
+        try {
+          if (!lastTs) lastTs = ts;
+          const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+          lastTs = ts;
+          if (!document.hidden) {
+            update(dt);
+            renderApron();
+            renderPip();
+          }
+        } catch (e) {}
+        requestAnimationFrame(loop);
+      }
+
+      resize();
+      setupLevel(1, false);
+      buildLevelGrid();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
